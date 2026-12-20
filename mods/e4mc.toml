@@ -29,11 +29,11 @@ Nothing else is sent. The relays are run by e4mc.link, not by this port.
 
 MIT, as the original: LICENSE in the source keeps skyevg's copyright notice. Small parts are adapted from quinn (MIT, LICENSE-quinn-MIT.txt); see NOTICE. The icon is e4mc's, from its MIT repository.
 """
-authors = ["skyevg (original e4mc)", "YOUR_NAME (Horizon port)"]
-owners = ["YOUR_GITHUB_LOGIN"]
-owner_ids = [0] # your GitHub numeric ID: open https://api.github.com/users/YOUR_GITHUB_LOGIN and copy "id"
+authors = ["skyevg (original e4mc)", "Joshua (Horizon port)"]
+owners = ["ImJustJoshiin"]
+owner_ids = [128088240]
 license = "MIT"
-source = "https://github.com/YOUR_GITHUB_LOGIN/YOUR_REPO"
+source = "https://github.com/ImJustJoshiin/e4mc-rust"
 icon = "icons/e4mc.png"
 categories = ["social", "utility"]
 tags = ["port", "horizon", "multiplayer", "lan"]
