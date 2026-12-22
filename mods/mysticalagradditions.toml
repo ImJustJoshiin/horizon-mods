@@ -34,6 +34,33 @@ categories = ["utility"]
 tags = ["port", "horizon"]
 
 [[versions]]
+version = "0.2.13"
+published = "2026-12-20"
+game = "26.3"
+file = "mysticalagradditions.hmod"
+sha256 = "9e564902a348ae136c686228e852c7ff181f11adb392cea6fd4d9e96b37f2606"
+changelog = """Item tint sources: register_item_tint_sources + item_tint_source hooks, runtime item_tint rules, two shared bucket layers replacing six per-tier icons, composite molten-bucket item definitions, farmland item definition names our source; 49 tests, 0 warnings; hosted red 50630102033 (45 passed 4 failed), green 50643681387 SHOT_GATE=PASS frames=10 (1 new read-open/deleted), default e2e PASS EXIT:0 (farmland item + molten buckets tinted by sources; swapped-tint counterfactual rejected) and SELFTEST EXIT:1. Package built twice byte-identical (223,858 B, sha256 9e564902a348ae136c686228e852c7ff181f11adb392cea6fd4d9e96b37f2606), check/fits EXIT:0.
+"""
+
+[[versions]]
+version = "0.2.12"
+published = "2026-12-20"
+game = "26.3"
+file = "mysticalagradditions.hmod"
+sha256 = "3c293ed231831067696562b47b33ded55e7f0dd43a32d760ec47df5c08624a1d"
+changelog = """Infused farmland block tint: TIER_SIX_COLOR 0x40005E, block_tint + FarmlandTint BlockTintSource registered once via register_block_tint_sources; 0.2.15 jar only registers farmland (no crop flower colours exist; crop tint no-op recorded); 45 tests, 0 warnings; hosted red 50616669627 (42 passed 3 failed), green 50622387823 SHOT_GATE=PASS frames=9, default e2e PASS EXIT:0 (23919 sampled pixels = vanilla farmland * 0x40005E +/-2) and SELFTEST EXIT:1. Package built twice byte-identical (224,921 B, sha256 3c293ed231831067696562b47b33ded55e7f0dd43a32d760ec47df5c08624a1d), check/fits EXIT:0; PNGs deleted.
+"""
+
+[[versions]]
+version = "0.2.11"
+published = "2026-12-20"
+game = "26.3"
+file = "mysticalagradditions.hmod"
+sha256 = "7331459c53a4b34f9e8172b66f209209771ae1fc3ce601b6bbd68fec7ed253cd"
+changelog = """Common config: register_configs declares jar's 8 defaults/comments (config/mysticalagradditions-common.toml), config_loading/reloading live table, essenceAppleDuration/witheringSoulChance/dragonScalesAmount drive apple/Wither hooks, fertilizableTier6Crops + worldgen toggles parsed; 42 tests, 0 warnings; hosted run 50610187350 SHOT_GATE=PASS frames=7, default e2e PASS EXIT:0 (defaults written; essenceAppleDuration 10 -> haste 164 ticks, 180 -> 3563 server/client agree; witheringSoulChance 0.0 3 kills none, 1.0 1 kill 1) and SELFTEST EXIT:1. Package built twice byte-identical (223,068 B, sha256 7331459c53a4b34f9e8172b66f209209771ae1fc3ce601b6bbd68fec7ed253cd), check/fits EXIT:0; PNGs deleted.
+"""
+
+[[versions]]
 version = "0.2.10"
 published = "2026-12-20"
 game = "26.3"

@@ -40,6 +40,87 @@ categories = ["technology", "game-mechanics"]
 tags = ["port", "machines", "energy", "ore-processing"]
 
 [[versions]]
+version = "0.2.70"
+published = "2026-12-22"
+game = "26.3"
+file = "actuallyadditions.hmod"
+sha256 = "34bf9e204b0050e82b8c98337b2f3ac7619478dd9ea1dbad14c52ba41b777645"
+changelog = """Energy Laser Relay range upgrade + prune (0.2.70): laser range upgrade insert/take with take_hand_allowed main-hand-only fix and range/prune rules; in-game relay range scenarios, focused SELFTEST=laser-range FAIL EXIT:1; 274 tests +2 red run 50811887952 (270 passed / 2 failed at todo!), green 50953922326 (clippy 0 warnings, package x2 identical, check/fits EXIT:0, e2e PASS EXIT:0, SELFTEST EXIT:1), focused 50978764276; 20 frames read-open/deleted. Package sha256 34bf9e204b0050e82b8c98337b2f3ac7619478dd9ea1dbad14c52ba41b777645."""
+
+[[versions]]
+version = "0.2.69"
+published = "2026-12-21"
+game = "26.3"
+file = "actuallyadditions.hmod"
+sha256 = "a87697934428dd65592b8ea2315036758e52782bd86f0ddf41849ee0ac9b4c1a"
+changelog = """Energy Laser Relay network: basic/advanced/extreme relays (caps 1,000 / 10,000 / 100,000 FE); 100 FE charge crossed one basic relay as exactly 95, unlinked relay kept 100 with crusher unchanged, advanced delivered 92, extreme 90; fuelled generator fed a linked network whose crusher stayed empty until the Laser Wrench linked it. 269 tests, fmt/clippy EXIT:0 (0 warnings); hosted green (BUILD_CMP=identical 778,810 B, CHECK_EXIT=0, FITS_EXIT=0, e2e PASS EXIT:0, SHOT_GATE=PASS, inverted SELFTEST=1 FAIL EXIT:1; focused inversion run 50773475791 FAIL SELFTEST laser-relay the relay delivered 95 FE to the far crusher EXIT:1). Recorded gaps: exact relay shape blocked(shape-union-16-box-limit) 22 maximal boxes vs cap 16 (shipped 16-box subset covers 464/472 voxels); range/invisibility upgrade slot not carried (range fixed 15); item/fluid relays not carried; transfer gates unit-tested only. Package sha256 a87697934428dd65592b8ea2315036758e52782bd86f0ddf41849ee0ac9b4c1a."""
+
+[[versions]]
+version = "0.2.68"
+published = "2026-12-21"
+game = "26.3"
+file = "actuallyadditions.hmod"
+sha256 = "2643b92003a8b24eca375da11face5e3edcf2ac2e144a62e3eb4c24457f90e33"
+changelog = """Battery Box: runtime rules, batterybox module, charger/breakerplacer support; charged battery (4,000 FE) goes into box A, a pulse enables it and it empties into B exactly (B component 4,000), a stick pushes nothing, a lone box keeps 4,000; 260 tests, 0 warnings; hosted red 50666336072 (253 passed 5 failed), green 50708694006 SHOT_GATE=PASS frames=36 (read-open/deleted), default e2e PASS EXIT:0 and SELFTEST=battery-box 50717906568 EXIT:1. Package built twice byte-identical (750,774 B, sha256 2643b92003a8b24eca375da11face5e3edcf2ac2e144a62e3eb4c24457f90e33), check/fits EXIT:0."""
+
+[[versions]]
+version = "0.2.67"
+published = "2026-12-20"
+game = "26.3"
+file = "actuallyadditions.hmod"
+sha256 = "85a6c74280f70989c1e465174c6cd2d04857b3eae6fe38a1848ecdad87f9845c"
+changelog = """Energizer and Enervator item-charging pair: two-slot block entities with 50,000 FE buffers (Energizer 1000 in/0 out, Enervator 0/1000) using horizon:item_energy on single_battery (200,000 FE, 1000 transfer) and block energy capability; Energizer moves FE into item and outputs full battery, Enervator drains battery into buffer and shares FE to sides; 253 tests, 0 warnings; hosted red 50618612496 (245 passed 5 failed), green 50652136298 SHOT_GATE=PASS frames=17, default e2e PASS EXIT:0 (stick energizer 4000/50000 -> single_battery 4000/200000 and buffer 0; Enervator drains battery to buffer then feeds crusher 4000/60000; generator-fed stable energizer -> battery 1000) and SELFTEST=energizer EXIT:1. Package built twice byte-identical (737,712 B, sha256 85a6c74280f70989c1e465174c6cd2d04857b3eae6fe38a1848ecdad87f9845c), check/fits EXIT:0; PNGs deleted.
+"""
+
+[[versions]]
+version = "0.2.66"
+published = "2026-12-20"
+game = "26.3"
+file = "actuallyadditions.hmod"
+sha256 = "54ed533cd3e6156874455a8b07600f2e5fe34875397669a44fa424f3d350d82c"
+changelog = """Emeradic crystal cluster: sixth and last CrystalClusterBlock colour carried through assembler/checker (declaration, loot, five assets, tab row; tree 872->879 files), recipe check 28 recipes/67 craftable; 245 tests, 0 warnings; hosted red 50603392673 (Unknown block type, EXIT:1), green 50605696701 SHOT_GATE=PASS frames=16, default e2e PASS EXIT:0 (Emeradic break drops 5 shards, control cell air, silk touch block) and SELFTEST=emeradic-cluster EXIT:1. Package built twice byte-identical (718,246 B, sha256 54ed533cd3e6156874455a8b07600f2e5fe34875397669a44fa424f3d350d82c), check/fits EXIT:0; PNGs deleted."""
+
+[[versions]]
+version = "0.2.65"
+published = "2026-12-20"
+game = "26.3"
+file = "actuallyadditions.hmod"
+sha256 = "272842b4c640543c7bbb21e032976a25bcd3fea72ea8655ea1a1a9a77be1f9be"
+changelog = """Void crystal cluster: carried blockstate/models/texture/block declaration/loot (2-8 void_crystal_shard, silk touch drops block), creative tab; in-game placed/read back, survival break drops 7 shards, silk touch block, control cell air; 245 tests, 0 warnings; hosted run 50593780491 SHOT_GATE=PASS frames=15, default e2e PASS EXIT:0 and SELFTEST=void-cluster EXIT:1. Package built twice byte-identical (714,861 B, sha256 272842b4c640543c7bbb21e032976a25bcd3fea72ea8655ea1a1a9a77be1f9be), check/fits EXIT:0; PNGs deleted."""
+
+[[versions]]
+version = "0.2.64"
+published = "2026-12-20"
+game = "26.3"
+file = "actuallyadditions.hmod"
+sha256 = "b95d7f1c3283ec6ccc23bef07c78362ba5666df8875b6a4f9e814f09e041ec06"
+changelog = """Diamatine crystal cluster: carried 5 assets + declaration + loot (2-8 diamatine shards, silk touch drops block), creative tab; in-game placed/read back, survival break drops 4 shards, silk touch block, control air; 245 tests, 0 warnings; hosted run 50576630080 SHOT_GATE=PASS frames=14, default e2e PASS EXIT:0 and SELFTEST=diamatine-cluster EXIT:1. Package built twice byte-identical (711,579 B, sha256 b95d7f1c3283ec6ccc23bef07c78362ba5666df8875b6a4f9e814f09e041ec06), check/fits EXIT:0; PNGs deleted."""
+
+[[versions]]
+version = "0.2.63"
+published = "2026-12-20"
+game = "26.3"
+file = "actuallyadditions.hmod"
+sha256 = "e4deffef2ca125b4b9db9703dce24c624b07db2c67c92838c5b30591591aeda8"
+changelog = """Palis crystal cluster: six-facing cluster block, carried model/texture, loot table (silk touch block, else 2-8 Palis Crystal Shards), creative tab; 245 tests, 0 warnings; hosted run 50564324533 SHOT_GATE=PASS frames=13, default e2e PASS EXIT:0 (cluster placed, break drops 2-8 shards, silk touch drops block, control air) and SELFTEST=palis-cluster EXIT:1 (break dropped 5 shards). Package built twice byte-identical (708,165 B, sha256 e4deffef2ca125b4b9db9703dce24c624b07db2c67c92838c5b30591591aeda8), check/fits EXIT:0; PNGs deleted."""
+
+[[versions]]
+version = "0.2.62"
+published = "2026-12-19"
+game = "26.3"
+file = "actuallyadditions.hmod"
+sha256 = "bb49e375ef34b6670e1abd0affc0aa4b4c140cc40926f0222e15dd1288429f3d"
+changelog = """Restonia crystal cluster: carried CrystalClusterBlock content for restonia_crystal_cluster (blockstate/items/models/palette texture, loot table and recipe-chain key); 245 tests, 0 warnings; hosted run 50501990091 default e2e PASS EXIT:0 (placement, silk/drop 6 Restonia shards on break) and SELFTEST=restonia-cluster EXIT:1. Package built twice byte-identical (704,831 B, sha256 bb49e375ef34b6670e1abd0affc0aa4b4c140cc40926f0222e15dd1288429f3d), check/fits EXIT:0; 12 frames read-open and deleted."""
+
+[[versions]]
+version = "0.2.61"
+published = "2026-12-19"
+game = "26.3"
+file = "actuallyadditions.hmod"
+sha256 = "55632a2a91f2672704471d40482b612176b2e493a59321d04978167779dd8fb7"
+changelog = """Enori crystal cluster: six-facing block declared on minecraft:amethyst_cluster with upstream multi-box shape per facing light 7 strength 0.25/1.0 amethyst-cluster sounds no tool requirement; loot table silk touch takes block else 2-8 enori_crystal_shard carried; palette model parent template texture; 8 new carried files plus creative tab; 245 tests. In game Enori cluster places at crosshair; silk/break drops 2-8 enori_crystal_shard; default PASS + EXIT:0, inverted SELFTEST=cluster EXIT:1 naming break dropped 8 Enori Crystal Shard(s). Red 50472213947 245 passed e2e FAIL cluster did not place EXIT:1; green 50485004278: 245 passed, clippy 0 warnings, package x2 byte-identical 701,477 B sha256 55632a2a91f2672704471d40482b612176b2e493a59321d04978167779dd8fb7, check/fits EXIT:0; 11 frames read-open."""
+
+[[versions]]
 version = "0.2.51"
 published = "2026-12-17"
 game = "26.3"

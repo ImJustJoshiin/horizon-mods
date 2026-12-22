@@ -42,7 +42,7 @@ fn color(c: Color) -> &'static str {
 }
 
 fn stack(game: &Game<'_>, icon: Icon) -> ItemStack {
-    game.named_stack(
+    game.button_count(
         icon.item,
         u32::from(icon.count.clamp(1, 99)),
         &icon.name,
@@ -79,12 +79,16 @@ pub(crate) fn open_menu(
 /// Updates the items of a player's open casino menu in their owning region.
 pub(crate) fn show_menu(
     game: &mut Game<'_>,
-    casino: &Casino,
+    casino: &mut Casino,
     economy: &Economy,
     uuid: u128,
     now: i64,
 ) {
-    if casino.seats.get(&uuid).is_some_and(|s| s.window.is_some()) {
+    if let Some(seat) = casino.seats.get(&uuid).filter(|s| s.window.is_some()) {
+        if seat.shown_balance != economy.balance(uuid) {
+            open(game, casino, economy, uuid, now);
+            return;
+        }
         let items = items(game, casino, economy, uuid, now);
         game.native_set_menu_items(uuid, items);
     }
@@ -95,11 +99,16 @@ fn open(game: &mut Game<'_>, casino: &mut Casino, economy: &Economy, uuid: u128,
         return false;
     };
     let items = items(game, casino, economy, uuid, now);
-    let title = Text::literal(view.title()).with_color(text::DARK_GRAY);
+    let title = Text::literal(crate::smp_style::money_title(
+        view.title(),
+        economy.balance(uuid),
+    ))
+    .with_color(text::DARK_GRAY);
     match game.native_open_menu(uuid, smp_casino::ROWS, title, items) {
         Some(w) => {
             if let Some(s) = casino.seats.get_mut(&uuid) {
                 s.window = Some(w);
+                s.shown_balance = economy.balance(uuid);
             }
             true
         }
@@ -202,9 +211,7 @@ fn apply(
                 game.native_tell(uuid, Text::literal(s).with_color(text::GOLD));
             }
             Fx::Out(Out::All(s)) => game.native_broadcast(Text::literal(s).with_color(text::GOLD)),
-            Fx::Out(Out::Reply(s) | Out::Styled(s, _) | Out::Error(s) | Out::Click(s, _)) => {
-                log::info!("[smp] casino: {s}")
-            }
+            Fx::Out(o) => log::info!("[smp] casino: {}", o.plain()),
             Fx::Sound {
                 to,
                 sound,
@@ -283,8 +290,7 @@ fn apply(
                 {
                     shown.push(uuid);
                     if game.is_local_player(uuid) {
-                        let items = items(game, casino, economy, uuid, now);
-                        game.native_set_menu_items(uuid, items);
+                        show_menu(game, casino, economy, uuid, now);
                     } else if let Some(far) = far_menus.as_deref_mut() {
                         far.push((uuid, false));
                     }
@@ -298,6 +304,7 @@ fn apply(
                     far.push((uuid, true));
                 }
             }
+            Fx::Close(uuid) => game.native_close_menu(uuid),
             Fx::Boss {
                 text: line,
                 color: c,

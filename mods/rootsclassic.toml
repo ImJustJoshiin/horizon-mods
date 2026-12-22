@@ -57,6 +57,59 @@ categories = ["game-mechanics", "food"]
 tags = ["port", "horizon", "foraging", "herbs", "food", "root"]
 
 [[versions]]
+version = "0.2.25"
+published = "2026-12-22"
+game = "26.3"
+file = "rootsclassic.hmod"
+sha256 = "e19e9fabd9ef984862ea5e9a2722972233cfe92553e4031a4863d0b6e2edb377"
+changelog = """Poisonous potato staff component (0.2.25): rootsclassic:poisonous_potato (ComponentPoisonousPotato, mana 24) ray-traces 4 + 2 * (int) size blocks and summons a real lightning bolt at the named position (poisonous_potato_reach + cast path); in-game default PASS: cow 1000.0 -> 990.0 from the real bolt, far cow untouched; 81 tests (+4, red 50674368755 4 E0425, green 50709333524 81 passed, family run 51139456592 default PASS + SELFTEST=poisonous_potato FAIL EXIT:1 naming the bolt; superseded harness-only attempts 50687989406/50712046095/51133657541); fmt/clippy/package x2 176,811 B/CHECK/FITS EXIT:0, e2e PASS EXIT:0, 16 frames read-open/deleted). Package sha256 e19e9fabd9ef984862ea5e9a2722972233cfe92553e4031a4863d0b6e2edb377. Gaps: other six component effects not ported; bolt burn recorded not asserted."""
+
+[[versions]]
+version = "0.2.24"
+published = "2026-12-20"
+game = "26.3"
+file = "rootsclassic.hmod"
+sha256 = "3b48d0caef2b3a56b7c9418cd4941487258cee264335c162aa0f25d5df678a22"
+changelog = """Radiant daisy staff component: radiant_steps/start/motion/box/damage/blindness/bounce/axis rules and cast_radiant_daisy beam walk 200+100*size steps starting caster+look*0.5, first living entity in ±0.25 box takes 12+3*(potency+bounce) and blindness 40+20*(potency+bounce), skips player under disablePVP, occluding bounce costs 0.5 potency; 80 tests, 0 warnings; hosted red 50658583055 (26 missing radiant symbols), green 50660852050 SHOT_GATE=PASS frames=15, default e2e PASS EXIT:0 (cow 1000.0->988.0 + blindness; off-line 10.0->10.0) and SELFTEST=radiant_daisy 50667945022 EXIT:1. Package built twice byte-identical (176,207 B, sha256 3b48d0caef2b3a56b7c9418cd4941487258cee264335c162aa0f25d5df678a22), check/fits EXIT:0; PNGs deleted.
+"""
+
+[[versions]]
+version = "0.2.23"
+published = "2026-12-20"
+game = "26.3"
+file = "rootsclassic.hmod"
+sha256 = "acca6fc25ae45928e7aa3b0863724eb1454acc189f43577b0bc85f194302b3a9"
+changelog = """Lily pad staff component: lily_pad_reach/LILY_PAD_OFFSETS/LILY_PAD_WATER/lily_pad_replaces rules, cast_lily_pad ray-traces reach and writes minecraft:water[level=15] above and four sides where replaceable; 79 tests, 0 warnings; hosted red 50639662164 (10 missing symbols), green 50646372523 SHOT_GATE=PASS frames=28 (14+14 deleted) and family 50651965445, default e2e PASS EXIT:0 (above/west/east/north/south water[level=15], control air read in one ctl script) and SELFTEST=lily_pad EXIT:1. Package built twice byte-identical (173,248 B, sha256 acca6fc25ae45928e7aa3b0863724eb1454acc189f43577b0bc85f194302b3a9), check/fits EXIT:0.
+"""
+
+[[versions]]
+version = "0.2.22"
+published = "2026-12-20"
+game = "26.3"
+file = "rootsclassic.hmod"
+sha256 = "8256e2b021849940d76adaf73f812a8a047efd375d23862765da535916c194a2"
+changelog = """Pink tulip staff component: pink_tulip_damage/heal rules, hurts each living target except caster for 3+2*potency and heals caster targets.size()*(1+0.5*potency) once (upstream loop defect fixed); 78 tests, 0 warnings; hosted red 50627630966 (9 E0425), green 50628804070 SHOT_GATE=PASS frames=26, family 50632145226, default e2e PASS EXIT:0 (player 14->16, cows 10->7, control 10->10) and SELFTEST=pink_tulip EXIT:1. Package built twice byte-identical (172,089 B, sha256 8256e2b021849940d76adaf73f812a8a047efd375d23862765da535916c194a2), check/fits EXIT:0; PNGs deleted.
+"""
+
+[[versions]]
+version = "0.2.21"
+published = "2026-12-20"
+game = "26.3"
+file = "rootsclassic.hmod"
+sha256 = "78edb187836bf824386963a00712d8300436c7827ff7c5331ddcaa74df251f53"
+changelog = """Blue orchid staff component: blue_orchid_soil/lift/reach + BLUE_ORCHID_DECOR rules, ray-traced cast on soil family turns grass to dirt copies above, lifts living target to 0.65+nextDouble+0.25*potency in +/-size box, writes decoration ring; 77 tests, 0 warnings; hosted red 50613454089 (19 missing symbols), green 50616388076 SHOT_GATE=PASS frames=24, family 50619499811, default e2e PASS EXIT:0 (cow lifted to 1.570956780572872, control at rest) and SELFTEST=blue_orchid EXIT:1. Package built twice byte-identical (171,199 B, sha256 78edb187836bf824386963a00712d8300436c7827ff7c5331ddcaa74df251f53), check/fits EXIT:0; PNGs deleted.
+"""
+
+[[versions]]
+version = "0.2.20"
+published = "2026-12-20"
+game = "26.3"
+file = "rootsclassic.hmod"
+sha256 = "1e7ba0e40e7ba3711159b24c2391e74341f7c1447526c7308abf89b9e40c7033"
+changelog = """White tulip component: dawn? no - white_tulip_damage (5+3*potency) and white_tulip_slowness_ticks (200+100*potency, amplifier potency) rules with area cast hurting living entities except caster and applying Slowness, skipping players when disablePVP; 76 tests, 0 warnings; hosted runs 50602926286/50605586376 SHOT_GATE=PASS frames=22, default e2e PASS EXIT:0 (cow 10.0->5.0 with slowness amplifier 0, control untouched) and SELFTEST=white_tulip EXIT:1. Package built twice byte-identical (169,220 B, sha256 1e7ba0e40e7ba3711159b24c2391e74341f7c1447526c7308abf89b9e40c7033), check/fits EXIT:0; PNGs deleted.
+"""
+
+[[versions]]
 version = "0.2.19"
 published = "2026-12-20"
 game = "26.3"

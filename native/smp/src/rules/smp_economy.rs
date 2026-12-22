@@ -7,9 +7,13 @@
 // crate, for its tests.
 
 use super::smp_perm::{Grants, May};
-use super::smp_store::{Audit, read_json, save_json, uuid_string};
+use super::smp_store::{Audit, read_json, save_json_compact, uuid_string};
+use super::smp_style;
 use serde::{Deserialize, Serialize};
 use std::{collections::BTreeMap, path::PathBuf};
+
+#[path = "smp_popular.rs"]
+mod popular;
 
 /// Amounts above this are refused: far beyond any economy, far below overflow.
 pub const MAX_AMOUNT: i64 = 1_000_000_000_000;
@@ -123,12 +127,31 @@ pub struct Player {
 pub enum Out {
     Reply(String),
     Styled(String, &'static str),
+    Rich(Vec<super::smp_style::Span>),
     Error(String),
     Tell(u128, String),
+    /// Rich formatted line sent to a specific player (with a subtle chime in game).
+    TellRich(u128, Vec<super::smp_style::Span>),
     /// A line to every player (and the server's log).
     All(String),
     /// A line that runs a command when clicked: its text and the command (`/home base`).
     Click(String, String),
+}
+
+impl Out {
+    pub fn plain(&self) -> String {
+        match self {
+            Self::Reply(s)
+            | Self::Styled(s, _)
+            | Self::Error(s)
+            | Self::Tell(_, s)
+            | Self::All(s)
+            | Self::Click(s, _) => s.clone(),
+            Self::Rich(spans) | Self::TellRich(_, spans) => {
+                spans.iter().map(|s| s.text.as_str()).collect()
+            }
+        }
+    }
 }
 
 pub struct Economy {
@@ -137,15 +160,39 @@ pub struct Economy {
     pub orders: super::smp_orderbook::Orders,
     path: PathBuf,
     audit: Audit,
+    popular: popular::Popular,
     dirty: bool,
     /// Counts the changes to the accounts, so the sidebar knows when to
     /// look again.
     revision: u64,
     /// Milliseconds since 1970, for the log (the glue sets it each call).
     pub now: i64,
+    /// Players currently connected, refreshed once a second so order fills can
+    /// send live alerts to online owners and persist a join summary for offline ones.
+    pub online: std::collections::HashSet<u128>,
+    /// When each player was last told about fills.
+    pub(crate) fills_told: std::collections::HashMap<u128, i64>,
 }
 
 impl Economy {
+    /// Seed existing accounts without opening a world or writing the join audit.
+    #[cfg(test)]
+    pub(crate) fn for_menu_test(accounts: Accounts, audit_path: PathBuf) -> Self {
+        Self {
+            config: Config::default(),
+            accounts,
+            orders: Default::default(),
+            path: PathBuf::new(),
+            audit: Audit::new(audit_path),
+            popular: Default::default(),
+            dirty: false,
+            revision: 0,
+            now: 0,
+            online: Default::default(),
+            fills_told: Default::default(),
+        }
+    }
+
     /// The economy kept in `dir` (`world/horizon-smp/`); an error when
     /// `economy.json` exists and can't be read: the economy then stays off
     /// rather than start from nothing.
@@ -159,9 +206,12 @@ impl Economy {
             orders,
             path,
             audit: Audit::new(dir.join("audit.log")),
+            popular: popular::Popular::open(dir),
             dirty: false,
             revision: 0,
             now: 0,
+            online: Default::default(),
+            fills_told: Default::default(),
         };
         economy.retire()?;
         // Games the last run left undecided: their stakes go back.
@@ -670,12 +720,18 @@ impl Economy {
     }
 
     /// Writes `economy.json` when it changed (end of a tick, world closing).
+    /// Changes when the popular counts may have.
+    pub fn popular_generation(&self) -> u64 {
+        self.popular.generation
+    }
+
     pub fn save(&mut self) -> Result<(), String> {
         self.audit.sync();
+        self.popular.refresh(self.now);
         if !self.dirty {
             return Ok(());
         }
-        save_json(&self.path, &self.accounts)?;
+        save_json_compact(&self.path, &self.accounts)?;
         self.dirty = false;
         Ok(())
     }
@@ -741,7 +797,15 @@ impl Economy {
 
     /// `1,250 coins`.
     pub fn money(&self, amount: i64) -> String {
-        format!("{} {}", Self::number(amount), self.config.currency)
+        format!("{} {}", Self::number(amount), self.currency_unit(amount))
+    }
+
+    pub fn currency_unit(&self, amount: i64) -> &str {
+        if amount.unsigned_abs() == 1 && self.config.currency == "coins" {
+            "coin"
+        } else {
+            &self.config.currency
+        }
     }
 
     pub fn number(amount: i64) -> String {
@@ -936,21 +1000,48 @@ impl Economy {
 
     fn balance_command(&mut self, me: &Player, args: &[&str]) -> Vec<Out> {
         match args {
-            [] => vec![Out::Reply(format!(
-                "Balance: {}",
-                self.money(self.balance(me.uuid))
-            ))],
+            [] => vec![smp_style::rich(vec![
+                smp_style::Span::new("Balance: ", smp_style::GRAY),
+                smp_style::Span::bold(self.money(self.balance(me.uuid)), smp_style::GOLD),
+            ])],
+            ["help"] => smp_style::help(
+                "Balance",
+                &[
+                    ("/bal", "Show your current balance."),
+                    ("/bal <player>", "Check another player's balance."),
+                    ("/baltop [page]", "View the richest players."),
+                ],
+                None,
+            ),
             [who] => match self.find(who) {
-                Some((_, a)) => vec![Out::Reply(format!("{}: {}", a.name, self.money(a.balance)))],
+                Some((_, a)) => vec![smp_style::rich(vec![
+                    smp_style::Span::new(format!("{}: ", a.name), smp_style::GRAY),
+                    smp_style::Span::bold(self.money(a.balance), smp_style::GOLD),
+                ])],
                 None => vec![Out::Error(format!("No player named {who} has an account."))],
             },
-            _ => vec![Out::Error("Usage: /balance [player]".into())],
+            _ => smp_style::help(
+                "Balance",
+                &[("/bal [player]", "Show your balance or another player's.")],
+                None,
+            ),
         }
     }
 
     fn pay(&mut self, me: &Player, args: &[&str]) -> Vec<Out> {
+        if matches!(args, [] | ["help"]) {
+            return smp_style::help(
+                "Pay another player",
+                &[("/pay <player> <amount>", "Send coins from your balance.")],
+                Some("Amounts accept commas, e.g. /pay Alex 1,000."),
+            );
+        }
         let [who, amount] = args else {
-            return vec![Out::Error("Usage: /pay <player> <amount>".into())];
+            return smp_style::help(
+                "Pay another player",
+                &[("/pay <player> <amount>", "Send coins from your balance.")],
+                None,
+            );
         };
         let Some(amount) = parse_amount(amount) else {
             return vec![Out::Error(
@@ -963,7 +1054,7 @@ impl Economy {
         let to_name = account.name.clone();
         match self.transfer("pay", me.uuid, to, amount) {
             Ok(()) => vec![
-                Out::Reply(format!(
+                smp_style::ok(format!(
                     "You paid {} to {to_name}. Balance: {}",
                     self.money(amount),
                     self.money(self.balance(me.uuid))
@@ -975,28 +1066,48 @@ impl Economy {
     }
 
     fn baltop(&mut self, args: &[&str]) -> Vec<Out> {
+        if matches!(args, ["help"]) {
+            return smp_style::help(
+                "Top Balances",
+                &[("/baltop [page]", "View the richest players.")],
+                None,
+            );
+        }
         let page = match args {
             [] => 1,
             [p] => match p.parse::<usize>() {
                 Ok(p) if p >= 1 => p,
-                _ => return vec![Out::Error("Usage: /baltop [page]".into())],
+                _ => return vec![Out::Error("Page must be a positive whole number.".into())],
             },
-            _ => return vec![Out::Error("Usage: /baltop [page]".into())],
+            _ => {
+                return smp_style::help(
+                    "Top Balances",
+                    &[("/baltop [page]", "View the richest players.")],
+                    None,
+                );
+            }
         };
         let top = self.top();
         let pages = top.len().div_ceil(PAGE).max(1);
-        let mut out = vec![Out::Reply(format!("Richest players ({page}/{pages}):"))];
+        let mut out = vec![smp_style::header(format!(
+            "Richest players ({page}/{pages}):"
+        ))];
         for (i, (name, balance)) in top
             .iter()
             .enumerate()
             .skip((page - 1).saturating_mul(PAGE))
             .take(PAGE)
         {
-            out.push(Out::Reply(format!(
-                "{}. {name}: {}",
-                i + 1,
-                self.money(*balance)
-            )));
+            let rank_color = if i < 3 {
+                smp_style::GOLD
+            } else {
+                smp_style::DARK_GRAY
+            };
+            out.push(smp_style::rich(vec![
+                smp_style::Span::new(format!("{}. ", i + 1), rank_color),
+                smp_style::Span::new(format!("{name}: "), smp_style::WHITE),
+                smp_style::Span::new(self.money(*balance), smp_style::GOLD),
+            ]));
         }
         out
     }
@@ -1006,16 +1117,44 @@ impl Economy {
     /// cheat's gains, destroyed): operators of level 3. A gift is told to
     /// everyone, with its reason.
     fn eco(&mut self, me: &Player, args: &[&str]) -> Vec<Out> {
+        if matches!(args, [] | ["help"]) {
+            let mut entries = vec![("/eco stats", "Show coin supply and server pools.")];
+            if me.may.has(May::Eco) {
+                entries.push((
+                    "/eco give <player> <amount> <reason>",
+                    "Mint coins to a player (announced).",
+                ));
+                entries.push((
+                    "/eco take <player> <amount> [reason]",
+                    "Remove coins from a player.",
+                ));
+            }
+            return smp_style::help("Economy", &entries, None);
+        }
         if !me.may.has(May::Eco) {
             return vec![Out::Error("Only operators of level 3 may use /eco.".into())];
         }
-        const USAGE: &str =
-            "Usage: /eco give <player> <amount> <reason>, /eco take <player> <amount> [reason]";
         let (give, who, amount, reason) = match args {
             [verb @ ("give" | "take"), who, amount, reason @ ..] => {
                 (*verb == "give", *who, *amount, reason.join(" "))
             }
-            _ => return vec![Out::Error(USAGE.into())],
+            _ => {
+                return smp_style::help(
+                    "Economy",
+                    &[
+                        ("/eco stats", "Show coin supply and server pools."),
+                        (
+                            "/eco give <player> <amount> <reason>",
+                            "Mint coins to a player (announced).",
+                        ),
+                        (
+                            "/eco take <player> <amount> [reason]",
+                            "Remove coins from a player.",
+                        ),
+                    ],
+                    None,
+                );
+            }
         };
         let Some(amount) = parse_amount(amount) else {
             return vec![Out::Error(
@@ -1049,7 +1188,7 @@ impl Economy {
                 me.name,
                 self.money(amount)
             ))],
-            Ok(after) => vec![Out::Reply(format!(
+            Ok(after) => vec![smp_style::ok(format!(
                 "Took {} from {name}. They have {}.",
                 self.money(amount),
                 self.money(after)
@@ -1120,6 +1259,20 @@ mod tests {
     }
 
     #[test]
+    fn balances_are_saved_as_one_line_of_json() {
+        let (mut e, dir) = economy("compact-save");
+        e.save().unwrap();
+        assert!(super::super::smp_store::flush_dir(&dir).is_empty());
+        let text = fs::read_to_string(dir.join("economy.json")).unwrap();
+        assert_eq!(text.find('\n'), Some(text.len() - 1), "{text}");
+        let saved: serde_json::Value = serde_json::from_str(&text).unwrap();
+        assert_eq!(
+            saved["accounts"]["00000000-0000-0000-0000-000000000002"],
+            serde_json::json!({"name": "Steve", "balance": 100})
+        );
+    }
+
+    #[test]
     fn escrow_refund_may_cross_the_balance_cap() {
         let (mut e, _) = economy("refund-cap");
         let key = uuid_string(ALEX);
@@ -1139,7 +1292,10 @@ mod tests {
         assert_eq!(
             out,
             [
-                Out::Reply("You paid 30 coins to Steve. Balance: 70 coins".into()),
+                Out::Styled(
+                    "You paid 30 coins to Steve. Balance: 70 coins".into(),
+                    "green"
+                ),
                 Out::Tell(STEVE, "Alex paid you 30 coins.".into()),
             ]
         );
@@ -1171,7 +1327,6 @@ mod tests {
                 "pay Herobrine 5",
                 "No player named Herobrine has an account.",
             ),
-            ("pay Steve", "Usage: /pay <player> <amount>"),
         ] {
             assert_eq!(
                 e.command(&alex, &[], line).unwrap(),
@@ -1179,6 +1334,12 @@ mod tests {
                 "{line}"
             );
         }
+        let help = e.command(&alex, &[], "pay Steve").unwrap();
+        assert!(
+            help.iter()
+                .any(|o| o.plain().contains("/pay <player> <amount>")),
+            "{help:?}"
+        );
         assert_eq!((e.balance(ALEX), e.balance(STEVE)), (100, 100));
         assert_eq!(
             log_lines(&dir).len(),
@@ -1252,8 +1413,10 @@ mod tests {
             matches!(&e.command(&op, &[], "eco give Steve 5").unwrap()[0], Out::Error(s) if s.starts_with("Say why")),
             "a gift needs its reason"
         );
+        let bad_eco = e.command(&op, &[], "eco set Steve 5").unwrap();
         assert!(
-            matches!(&e.command(&op, &[], "eco set Steve 5").unwrap()[0], Out::Error(s) if s.starts_with("Usage"))
+            bad_eco.iter().any(|o| o.plain().contains("/eco give")),
+            "{bad_eco:?}"
         );
         assert_eq!(
             e.command(&op, &[], "money give Steve 50 build contest")
@@ -1269,8 +1432,9 @@ mod tests {
         assert_eq!(
             e.command(&op, &[], "eco take Steve 40 duped diamonds")
                 .unwrap(),
-            [Out::Reply(
-                "Took 40 coins from Steve. They have 110 coins.".into()
+            [Out::Styled(
+                "Took 40 coins from Steve. They have 110 coins.".into(),
+                "green"
             )]
         );
         assert_eq!(e.balance(STEVE), 110);
@@ -1443,16 +1607,13 @@ mod tests {
         e.command(&player(ALEX, "Alex", 0), &[], "pay Steve 50")
             .unwrap();
         let first = e.command(&player(ALEX, "Alex", 0), &[], "baltop").unwrap();
-        assert_eq!(first[0], Out::Reply("Richest players (1/2):".into()));
-        assert_eq!(first[1], Out::Reply("1. Steve: 150 coins".into()));
+        assert_eq!(first[0].plain(), "Richest players (1/2):");
+        assert_eq!(first[1].plain(), "1. Steve: 150 coins");
         assert_eq!(first.len(), 11);
         let last = e
             .command(&player(ALEX, "Alex", 0), &[], "baltop 2")
             .unwrap();
-        assert_eq!(
-            last.last().unwrap(),
-            &Out::Reply("14. Alex: 50 coins".into())
-        );
+        assert_eq!(last.last().unwrap().plain(), "14. Alex: 50 coins");
         fs::remove_dir_all(dir).unwrap();
     }
 
@@ -1468,7 +1629,10 @@ mod tests {
             let out = e
                 .command(&player(ALEX, "Alex", 0), &[], &format!("baltop {page}"))
                 .unwrap();
-            assert_eq!(out, [Out::Reply(format!("Richest players ({page}/2):"))]);
+            assert_eq!(
+                out.iter().map(Out::plain).collect::<Vec<_>>(),
+                [format!("Richest players ({page}/2):")]
+            );
         }
         fs::remove_dir_all(dir).unwrap();
     }

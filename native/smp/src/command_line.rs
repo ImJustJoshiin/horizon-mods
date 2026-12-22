@@ -244,11 +244,73 @@ mod tests {
         }
 
         assert!(usages.iter().all(|u| !u.contains("item:word")));
+        assert!(usages.iter().all(|u| !u.contains("player:word")));
+        assert!(usages.iter().all(|u| !u.contains("part:word")));
+        for root in ["market", "shop", "orders", "order", "ah"] {
+            for suffix in ["search", "search <words:text>"] {
+                let usage = format!("{root} {suffix}");
+                assert!(usages.contains(&usage.as_str()), "{usage}");
+            }
+        }
+        for root in ["market", "shop"] {
+            assert!(usages.contains(&format!("{root} <item:item>").as_str()));
+        }
+        for root in ["market", "shop", "orders", "order"] {
+            for action in ["mine", "mail"] {
+                assert!(usages.contains(&format!("{root} {action}").as_str()));
+            }
+        }
         for side in ["buy", "sell"] {
             for item in ["<item:item>", "hand"] {
                 let usage = format!("order {side} {item} <count:integer> <price:integer>");
                 assert!(usages.contains(&usage.as_str()), "{usage}");
             }
+        }
+        for part in std::iter::once("all").chain(crate::smp_switch::Part::ALL.map(|p| p.name())) {
+            let on = format!("smp on {part}");
+            let off = format!("smp off {part} [reason:text]");
+            assert!(usages.contains(&on.as_str()), "{on}");
+            assert!(usages.contains(&off.as_str()), "{off}");
+        }
+        for help in [
+            "balance help",
+            "bal help",
+            "pay help",
+            "baltop help",
+            "worth help",
+            "sell help",
+            "buy help",
+            "shop help",
+            "market help",
+            "orders help",
+            "order help",
+            "trade help",
+            "coinflip help",
+            "lottery help",
+            "casino help",
+            "home help",
+            "sethome help",
+            "delhome help",
+            "warp help",
+            "setwarp help",
+            "delwarp help",
+            "tpa help",
+            "tpahere help",
+            "claim help",
+            "trust help",
+            "untrust help",
+            "sidebar help",
+            "nick help",
+            "realname help",
+            "ah help",
+            "eco help",
+            "money help",
+            "ledger help",
+            "smp help",
+            "smpadmin help",
+            "pingsound help",
+        ] {
+            assert!(usages.contains(&help), "missing `{help}`");
         }
         assert!(usages.contains(&"nick <name:word>"));
         assert!(usages.contains(&"nick <player:player_name> <nick:word>"));

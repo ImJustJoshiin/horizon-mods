@@ -20,6 +20,42 @@ icon = "icons/createdeco.png"
 categories = ["utility"]
 
 [[versions]]
+version = "0.1.17"
+published = "2026-12-20"
+game = "26.3"
+file = "createdeco.hmod"
+sha256 = "c72790ed64c3cbbefbf765caaba1b4cd1190bc36fd6a83ff91e4ade8deb13d65"
+changelog = """Iron and copper hulls: stonecutting recipes from minecraft:iron_block and minecraft:copper_block (c:storage_blocks/iron, c:storage_blocks/copper) plus the two hull blocks with all six facing states, survival drops, and vanilla stone control refusal; shaped hull twins stay blocked(parent-surface: c:plates/*) and the other four hull metals await create_reborn items. 45 tests, 0 warnings; hosted red 50649753022 (19 missing hull test symbols), green 50652892857 SHOT_GATE=PASS frames=10, default e2e PASS EXIT:0 and SELFTEST EXIT:1. Package built twice byte-identical (261,019 B, sha256 c72790ed64c3cbbefbf765caaba1b4cd1190bc36fd6a83ff91e4ade8deb13d65), check/fits EXIT:0; PNGs deleted.
+"""
+
+[[versions]]
+version = "0.1.16"
+published = "2026-12-20"
+game = "26.3"
+file = "createdeco.hmod"
+sha256 = "88c4e8b2702dd4e30cf0d7c1061654cb47c68951c31ab7f606de2f10ca481fe2"
+changelog = """Mossy red-brick shapes + catwalk-stairs corners: 3 mossy stonecut (slab x2, stairs x1, wall x1) + 3 shaped (slab x6, stairs x4, wall x6) plus iron/copper catwalk corner -> 2 stairs using createdeco:copper_bars for copper; 43 tests, 0 warnings; hosted red 50626451793 (20 compile errors), green 50627755310 SHOT_GATE=PASS frames=9, default e2e PASS EXIT:0 (stonecut 120 recipes, three mossy cuts, shaped slab/stairs/wall with vanilla brick controls, corners -> 2 stairs, shapes placed/looted) and SELFTEST EXIT:1. Package built twice byte-identical (254,680 B, sha256 88c4e8b2702dd4e30cf0d7c1061654cb47c68951c31ab7f606de2f10ca481fe2), check/fits EXIT:0; PNGs deleted.
+"""
+
+[[versions]]
+version = "0.1.15"
+published = "2026-12-20"
+game = "26.3"
+file = "createdeco.hmod"
+sha256 = "4537c441634bd1b6e01859924cffb154e202e2a75f90c20ffc44fca519503ba6"
+changelog = """Vanilla-input metal leftovers: 14 stonecutting recipes from iron/copper ingots (catwalk/stairs/railing/mesh fence/bars overlay/ladder/copper bars/support wedge) + 2 mossy_red_bricks recipes, 15 blocks placed/read back/looted exact and 2 mossy cases with bricks control; 41 tests, 0 warnings; hosted red 50614993538 (31 errors), green 50620742846 SHOT_GATE=PASS frames=9 default e2e PASS EXIT:0 (stonecut 117 red-brick recipes, leftovers exact, mossy vine/moss-block exact) and SELFTEST EXIT:1. Package built twice byte-identical (244,367 B, sha256 4537c441634bd1b6e01859924cffb154e202e2a75f90c20ffc44fca519503ba6), check/fits EXIT:0; PNGs deleted.
+"""
+
+[[versions]]
+version = "0.1.14"
+published = "2026-12-20"
+game = "26.3"
+file = "createdeco.hmod"
+sha256 = "bdce091b300b136a54453f8678c21600cbb8be11f267173d74b2e1a17fad7423"
+changelog = """Pane connection states: PaneSide/PaneNeighbour/PaneConnections rules compute 16 connection subsets; e2e proves all 16 exact for iron, copper and minecraft:glass_pane (48 arrangements, vanilla booleans equal), run/corner states, stone attaches east only; 39 tests, 0 warnings; hosted run 50602923573 SHOT_GATE=PASS frames=7, default e2e PASS EXIT:0 and SELFTEST EXIT:1. Package built twice byte-identical (187,619 B, sha256 bdce091b300b136a54453f8678c21600cbb8be11f267173d74b2e1a17fad7423), check/fits EXIT:0; PNGs deleted.
+"""
+
+[[versions]]
 version = "0.1.13"
 published = "2026-12-20"
 game = "26.3"

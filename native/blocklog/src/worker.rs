@@ -4,7 +4,7 @@
 
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
-use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender, TryRecvError};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
@@ -28,8 +28,8 @@ pub enum Shown {
     Lookup,
     /// A click while inspecting: lines in chat, with the block's position in the header.
     Inspect([i32; 3]),
-    /// `/co menu`: a chest menu.
-    Menu,
+    /// `/co menu`: a new menu, or the window that requested a page turn.
+    Menu(Option<i32>),
 }
 
 /// An answer, collected on the game thread.
@@ -38,6 +38,7 @@ pub enum Answer {
     Page {
         to: Asker,
         shown: Shown,
+        filter: Filter,
         result: Result<Page, LookupError>,
     },
     Purged {
@@ -307,6 +308,33 @@ fn flush(conn: &mut Connection, ids: &mut Ids, batch: &mut Vec<Record>, failed: 
     }
 }
 
+/// A batch this large that also took [`GATHER_SPAN`] to arrive shows records coming one after
+/// another: the writer then naps between them ([`gather`]). A smaller batch, or one burst, waits
+/// on the channel, which costs less than napping while records are few.
+const GATHER_AFTER: usize = 16;
+const GATHER_SPAN: Duration = Duration::from_millis(20);
+/// How long the writer naps when its queue is empty while records keep coming.
+const GATHER_NAP: Duration = Duration::from_millis(100);
+
+/// How long until `deadline`.
+fn left(deadline: Instant) -> Duration {
+    deadline.saturating_duration_since(Instant::now())
+}
+
+/// The next message before `deadline`. On an empty queue it naps first: blocking on the channel
+/// straight away would wake the writer (and cost its sender the wake-up) for nearly every record.
+/// Nothing arriving during a whole nap leaves it blocked on the channel.
+fn gather(rx: &Receiver<ToWriter>, deadline: Instant) -> Result<ToWriter, RecvTimeoutError> {
+    match rx.try_recv() {
+        Ok(message) => Ok(message),
+        Err(TryRecvError::Disconnected) => Err(RecvTimeoutError::Disconnected),
+        Err(TryRecvError::Empty) => {
+            std::thread::sleep(left(deadline).min(GATHER_NAP));
+            rx.recv_timeout(left(deadline))
+        }
+    }
+}
+
 fn write_loop(
     conn: &mut Connection,
     rx: &Receiver<ToWriter>,
@@ -389,8 +417,14 @@ fn write_loop(
             if batch.len() >= tuning.batch_size {
                 break;
             }
-            let left = deadline.saturating_duration_since(Instant::now());
-            next = match rx.recv_timeout(left) {
+            let coming = batch.len() >= GATHER_AFTER
+                && tuning.flush.saturating_sub(left(deadline)) >= GATHER_SPAN;
+            let message = if coming {
+                gather(rx, deadline)
+            } else {
+                rx.recv_timeout(left(deadline))
+            };
+            next = match message {
                 Ok(message) => Some(message),
                 Err(RecvTimeoutError::Timeout) => None,
                 Err(RecvTimeoutError::Disconnected) => {
@@ -423,6 +457,7 @@ fn read_loop(conn: &Connection, rx: &Receiver<Query>, answers: &Mutex<Vec<Answer
             .push(Answer::Page {
                 to: query.to,
                 shown: query.shown,
+                filter: query.filter,
                 result,
             });
     }

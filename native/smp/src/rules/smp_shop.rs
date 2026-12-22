@@ -22,12 +22,12 @@ pub const STACK: u32 = 64;
 
 /// The bottom row's buttons.
 const BACK: usize = 45;
-const HELP: usize = 46;
-const PREV: usize = 47;
-const BALANCE: usize = 48;
-const SELL_ALL: usize = 49;
-const NEXT: usize = 51;
-const CLOSE: usize = 53;
+const HELP: usize = 47;
+#[cfg(test)]
+const PREV: usize = 48;
+const SELL_ALL: usize = 51;
+#[cfg(test)]
+const NEXT: usize = 49;
 /// Where the first page puts the categories: the middle of rows 2 to 4.
 const CATEGORY_SLOTS: [usize; 21] = [
     10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34,
@@ -108,7 +108,7 @@ impl Default for Config {
                     ],
                 ),
                 cat(
-                    "Mob drops",
+                    "Mob Drops",
                     "bone",
                     &[
                         "rotten_flesh",
@@ -178,12 +178,9 @@ pub enum Cell {
     /// An item and its price.
     Item(String, Price),
     Back,
-    Prev,
-    Next,
-    Balance,
+    Page(usize),
     SellAll,
     Help,
-    Close,
 }
 
 /// What a click asks for.
@@ -197,7 +194,6 @@ pub enum Click {
     Buy(String, u32),
     /// Sell everything the market buys.
     SellAll,
-    Close,
 }
 
 /// The categories as shown: each with only the items the market trades,
@@ -250,9 +246,7 @@ impl Shop {
             *c = Cell::Filler;
         }
         cells[HELP] = Cell::Help;
-        cells[BALANCE] = Cell::Balance;
         cells[SELL_ALL] = Cell::SellAll;
-        cells[CLOSE] = Cell::Close;
         match page {
             Page::Main => {
                 for (slot, c) in CATEGORY_SLOTS.iter().zip(&cats) {
@@ -268,11 +262,9 @@ impl Shop {
                         market.items.get(id).copied().unwrap_or_default(),
                     );
                 }
-                if p > 0 {
-                    cells[PREV] = Cell::Prev;
-                }
-                if (p + 1) * PER_PAGE < items.len() {
-                    cells[NEXT] = Cell::Next;
+                let pages = items.len().div_ceil(PER_PAGE);
+                for (slot, target) in super::smp_market_menu::page_turns(p, pages) {
+                    cells[slot] = Cell::Page(target);
                 }
             }
         }
@@ -302,12 +294,10 @@ impl Shop {
                 Click::Buy(id.clone(), if shift { STACK } else { 1 })
             }
             (Some(Cell::Back), _) => Click::Show(Page::Main),
-            (Some(Cell::Prev), Page::Category(i, p)) => {
-                Click::Show(Page::Category(i, p.saturating_sub(1)))
+            (Some(Cell::Page(target)), Page::Category(i, _)) => {
+                Click::Show(Page::Category(i, *target))
             }
-            (Some(Cell::Next), Page::Category(i, p)) => Click::Show(Page::Category(i, p + 1)),
             (Some(Cell::SellAll), _) => Click::SellAll,
-            (Some(Cell::Close), _) => Click::Close,
             _ => Click::Nothing,
         };
         if let (Click::Show(p), Some(v)) = (&click, self.views.get_mut(&uuid)) {
@@ -392,8 +382,8 @@ mod tests {
             Cell::Category("minecraft:wheat".into(), "Farming".into(), 10)
         );
         assert_eq!(
-            (cells[BALANCE].clone(), cells[CLOSE].clone()),
-            (Cell::Balance, Cell::Close)
+            (cells[48].clone(), cells[53].clone()),
+            (Cell::Filler, Cell::Filler)
         );
         assert_eq!(cells[BACK], Cell::Filler);
     }
@@ -436,8 +426,8 @@ mod tests {
         );
         assert_eq!(shop.views[&ALEX].1, Page::Main);
         assert_eq!(
-            shop.click(&config, &market, ALEX, CLOSE, false),
-            Click::Close
+            shop.click(&config, &market, ALEX, BACK, false),
+            Click::Nothing
         );
     }
 
@@ -465,7 +455,7 @@ mod tests {
         let cells = shop.layout(&config, &market, ALEX);
         assert_eq!(
             (cells[PREV].clone(), cells[NEXT].clone()),
-            (Cell::Filler, Cell::Next)
+            (Cell::Page(1), Cell::Page(1))
         );
         assert_eq!(
             shop.click(&config, &market, ALEX, NEXT, false),
@@ -477,7 +467,7 @@ mod tests {
             Cell::Item("minecraft:item_45".into(), Price { buy: 2, sell: 1 })
         );
         assert_eq!(cells[5], Cell::Empty);
-        assert_eq!(cells[PREV], Cell::Prev);
+        assert_eq!(cells[PREV], Cell::Page(0));
     }
 
     #[test]

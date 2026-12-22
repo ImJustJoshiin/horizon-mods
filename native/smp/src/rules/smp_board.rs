@@ -12,6 +12,7 @@
 
 use super::smp_economy::{Out, Player};
 use super::smp_store;
+use super::smp_style;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -145,7 +146,10 @@ pub fn compact(n: i64) -> String {
     let (value, unit) = match a {
         100_000..999_950 => (a as f64 / 1e3, "k"),
         999_950..999_950_000 => (a as f64 / 1e6, "M"),
-        _ => (a as f64 / 1e9, "B"),
+        999_950_000..999_950_000_000 => (a as f64 / 1e9, "B"),
+        999_950_000_000..999_950_000_000_000 => (a as f64 / 1e12, "T"),
+        999_950_000_000_000..999_950_000_000_000_000 => (a as f64 / 1e15, "Qa"),
+        _ => (a as f64 / 1e18, "Qi"),
     };
     format!("{sign}{value:.1}{unit}")
 }
@@ -322,13 +326,23 @@ impl Board {
             ));
         }
         let key = smp_store::uuid_string(me.uuid);
+        let help = || {
+            smp_style::help(
+                "Sidebar",
+                &[
+                    ("/sidebar", "Toggle the sidebar."),
+                    ("/sidebar on", "Show the sidebar."),
+                    ("/sidebar off", "Hide the sidebar."),
+                ],
+                None,
+            )
+        };
         let show = match words[1..] {
             [] => self.hidden(me.uuid),
+            ["help"] => return Some((help(), None)),
             ["on"] => true,
             ["off"] => false,
-            _ => {
-                return Some((vec![Out::Error("Usage: /sidebar [on|off]".into())], None));
-            }
+            _ => return Some((help(), None)),
         };
         if show {
             self.changed |= self.data.hidden.remove(&key);
@@ -337,11 +351,11 @@ impl Board {
             self.changed |= self.data.hidden.insert(key);
         }
         let reply = if show {
-            "The sidebar is on. /sidebar off hides it."
+            smp_style::ok("The sidebar is on. /sidebar off hides it.")
         } else {
-            "The sidebar is off. /sidebar on shows it again."
+            smp_style::warn("The sidebar is off. /sidebar on shows it again.")
         };
-        Some((vec![Out::Reply(reply.into())], Some(show)))
+        Some((vec![reply], Some(show)))
     }
 }
 
@@ -374,6 +388,9 @@ mod tests {
     #[test]
     fn amounts_are_short() {
         assert_eq!(compact(0), "0");
+        assert_eq!(compact(999_950_000_000), "1.0T");
+        assert_eq!(compact(2_500_000_000_000_000), "2.5Qa");
+        assert_eq!(compact(i64::MAX), "9.2Qi");
         assert_eq!(compact(1_250), "1,250");
         assert_eq!(compact(99_999), "99,999");
         assert_eq!(compact(125_400), "125.4k");
@@ -516,7 +533,7 @@ mod tests {
         b.rebuild(accounts(3), 0, 1);
         let (out, show) = b.command(&me(1), "sidebar off").unwrap();
         assert_eq!(show, Some(false));
-        assert!(matches!(&out[0], Out::Reply(s) if s.contains("off")));
+        assert!(out[0].plain().contains("off"), "{out:?}");
         assert_eq!(b.updates(0, &[1, 2], me_of).len(), 1, "only player 2");
         b.save().unwrap();
         let mut b = Board::open(&d, Config::default()).unwrap();
